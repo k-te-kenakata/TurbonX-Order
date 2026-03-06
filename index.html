@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TurbonX অর্ডার ফর্ম</title>
+
+<style>
+body {font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; padding: 0;}
+.container {max-width: 500px; margin: 20px auto; padding: 20px; border: 2px solid #000; border-radius: 10px;}
+header {text-align: center; margin-bottom: 20px;}
+header h1 {font-size: 1.5em;}
+label {display:block; margin-top:15px; font-weight:bold;}
+input, select, textarea, button {width:100%; padding:10px; margin-top:5px; border:1px solid #000; border-radius:5px;}
+button {background:#000; color:#fff; border:none; cursor:pointer; margin-top:20px;}
+button:hover {background:#333;}
+.order-summary {background:#f2f2f2; padding:15px; margin-top:20px; border-radius:5px; display:none; white-space: pre-line;}
+#preview{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;}
+#preview img{width:80px; height:80px; object-fit:cover; border:1px solid #000; border-radius:5px;}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<header>
+<h1>TurbonX</h1>
+</header>
+
+<header>
+<h1>অর্ডার ফর্ম</h1>
+</header>
+
+<label>নাম</label>
+<input type="text" id="name" placeholder="আপনার নাম">
+
+<label>ফোন নম্বর</label>
+<input type="text" id="phone" placeholder="01XXXXXXXXX">
+
+<label>ঠিকানা</label>
+<textarea id="address" rows="3" placeholder="ঠিকানা লিখুন"></textarea>
+
+<label>জেলা</label>
+<select id="district">
+<option value="">জেলা নির্বাচন করুন</option>
+</select>
+
+<label>উপজেলা</label>
+<select id="upazila">
+<option value="">উপজেলা নির্বাচন করুন</option>
+</select>
+
+<label>প্রোডাক্টের নাম</label>
+<input type="text" id="product" placeholder="প্রোডাক্টের নাম">
+
+<label>Color</label>
+<select id="colorSelect">
+<option value="">Color নির্বাচন করুন</option>
+<option value="Red">Red</option>
+<option value="Blue">Blue</option>
+<option value="Green">Green</option>
+<option value="Black">Black</option>
+<option value="White">White</option>
+<option value="Yellow">Yellow</option>
+<option value="Pink">Pink</option>
+<option value="Purple">Purple</option>
+<option value="Orange">Orange</option>
+<option value="Gray">Gray</option>
+<option value="Brown">Brown</option>
+</select>
+
+<label>Size</label>
+<input type="text" id="sizeInput" placeholder="S, M, L, XL">
+
+<label>কয়টা নিবে</label>
+<input type="number" id="quantity" min="1" value="1">
+
+<label>নোট</label>
+<textarea id="note" rows="3"></textarea>
+
+<label>ছবি আপলোড (Multiple)</label>
+<input type="file" id="images" multiple accept="image/*">
+
+<div id="preview"></div>
+
+<button onclick="submitOrder()">অর্ডার সাবমিট করুন</button>
+
+<div class="order-summary" id="summary">
+<h2>অর্ডার কনফার্মেশন</h2>
+<p id="summary-text"></p>
+<a id="waLink" href="#" target="_blank">
+<button>হোয়াটসঅ্যাপে পাঠান</button>
+</a>
+</div>
+
+</div>
+
+<script>
+// জেলা এবং উপজেলা লিস্ট (একই JS অবজেক্ট ব্যবহার)
+const districts=[
+"Dhaka","Faridpur","Gazipur","Gopalganj","Kishoreganj","Madaripur","Manikganj","Munshiganj","Narayanganj","Narsingdi","Rajbari","Shariatpur","Tangail",
+"Bandarban","Brahmanbaria","Chandpur","Chattogram","Cox's Bazar","Cumilla","Khagrachhari","Lakshmipur","Noakhali","Rangamati","Feni",
+"Bogura","Chapainawabganj","Joypurhat","Naogaon","Natore","Pabna","Rajshahi","Sirajganj",
+"Bagerhat","Chuadanga","Jashore","Jhenaidah","Khulna","Kushtia","Magura","Meherpur","Narail","Satkhira",
+"Barguna","Barishal","Bhola","Jhalokati","Patuakhali","Pirojpur",
+"Habiganj","Maulvibazar","Sunamganj","Sylhet",
+"Dinajpur","Gaibandha","Kurigram","Lalmonirhat","Nilphamari","Panchagarh","Rangpur","Thakurgaon"
+];
+
+// ৬৪ জেলা + তাদের সব উপজেলা
+const upazilas={
+"Dhaka":["Dhamrai","Dohar","Keraniganj","Nawabganj","Savar"],
+"Faridpur":["Alfadanga","Bhanga","Boalmari","Charbhadrasan","Faridpur Sadar","Madhukhali","Nagarkanda","Sadarpur","Salth"],
+"Gazipur":["Gazipur Sadar","Kaliakair","Kaliganj","Kapasia","Sreepur"],
+"Gopalganj":["Gopalganj Sadar","Kashiani","Kotalipara","Muksudpur","Tungipara"],
+"Kishoreganj":["Astagram","Bajitpur","Bhairab","Hossainpur","Itna","Karimganj","Katiadi","Kishoreganj Sadar","Kuliarchar","Mithamain","Nikli","Pakundia","Tarail"],
+"Madaripur":["Kalkini","Madaripur Sadar","Rajoir","Shibchar"],
+"Manikganj":["Daulatpur","Ghior","Harirampur","Manikganj Sadar","Saturia","Shibaloy","Singair"],
+"Munshiganj":["Gazaria","Louhajang","Munshiganj Sadar","Sirajdikhan","Srinagar","Tongibari"],
+"Narayanganj":["Araihazar","Bandar","Narayanganj Sadar","Rupganj","Sonargaon"],
+"Narsingdi":["Belabo","Monohardi","Narsingdi Sadar","Palash","Raipura","Shibpur"],
+"Rajbari":["Baliakandi","Goalanda","Pangsha","Rajbari Sadar"],
+"Shariatpur":["Bhedarganj","Damudya","Gosairhat","Naria","Shariatpur Sadar","Zajira"],
+"Tangail":["Basail","Bhuapur","Delduar","Dhanbari","Gopalpur","Kalihati","Madhupur","Mirzapur","Nagarpur","Tangail Sadar"],
+
+"Bandarban":["Alikadam","Bandarban Sadar","Lama","Naikhongchhari","Rowangchhari","Ruma","Thanchi"],
+"Brahmanbaria":["Ashuganj","Bancharampur","Bijoynagar","Brahmanbaria Sadar","Kasba","Nabinagar","Nasirnagar","Sarail"],
+"Chandpur":["Chandpur Sadar","Faridganj","Haimchar","Hajiganj","Kachua","Matlab Dakshin","Matlab Uttar","Shahrasti"],
+"Chattogram":["Anowara","Banshkhali","Boalkhali","Chandanaish","Fatikchhari","Hathazari","Lohagara","Mirsharai","Patiya","Rangunia","Raozan","Sandwip","Satkania","Sitakunda"],
+"Cox's Bazar":["Chakoria","Cox's Bazar Sadar","Eidgaon","Kutubdia","Maheshkhali","Pekua","Ramu","Teknaf","Ukhia"],
+"Cumilla":["Barura","Brahmanpara","Chandina","Chauddagram","Daudkandi","Debidwar","Homna","Laksam","Muradnagar","Nangalkot","Cumilla Sadar","Cumilla Sadar Dakshin","Meghna","Monohorgonj","Titas"],
+"Khagrachhari":["Dighinala","Khagrachhari Sadar","Lakshmichhari","Mahalchhari","Manikchhari","Matiranga","Mohalchhari","Panchhari","Ramgarh","Rajasthali"],
+"Lakshmipur":["Kamalnagar","Lakshmipur Sadar","Raipur","Ramganj","Ramgati"],
+"Noakhali":["Begumganj","Chatkhil","Companiganj","Hatiya","Kabirhat","Noakhali Sadar","Senbagh","Sonaimuri","Subarnachar"],
+"Rangamati":["Baghaichhari","Barkal","Bilaichhari","Juraichhari","Kaptai","Kawkhali","Langadu","Naniarchar","Rajasthali","Rangamati Sadar"],
+"Feni":["Chhagalnaiya","Daganbhuiyan","Feni Sadar","Fulgaon","Parshuram","Sonagazi"],
+
+"Bogura":["Adamdighi","Bogura Sadar","Dhunat","Dhupchanchia","Gabtoli","Kahaloo","Nandigram","Sariakandi","Shahjahanpur","Sherpur","Shibganj","Sonatola"],
+"Chapainawabganj":["Bholahat","Chapainawabganj Sadar","Gomostapur","Nachol","Shibganj"],
+"Joypurhat":["Akkelpur","Joypurhat Sadar","Kalai","Khetlal","Panchbibi"],
+"Naogaon":["Atrai","Badalgachhi","Dhamoirhat","Manda","Naogaon Sadar","Niamatpur","Patnitala","Porsha","Raninagar","Sapahar"],
+"Natore":["Bagatipara","Baraigram","Gurudaspur","Lalpur","Natore Sadar","Singra"],
+"Pabna":["Atgharia","Bera","Bhangura","Chatmohar","Faridpur","Ishwardi","Pabna Sadar","Santhia","Sujanagar"],
+"Rajshahi":["Bagha","Bagmara","Charghat","Durgapur","Godagari","Mohanpur","Paba","Puthia","Rajshahi Sadar","Tanore"],
+"Sirajganj":["Belkuchi","Chowhali","Kazipur","Kamarkhanda","Raiganj","Shahjadpur","Sirajganj Sadar","Tarash","Ullapara"],
+
+"Bagerhat":["Bagerhat Sadar","Chitalmari","Fakirhat","Kachua","Mollahat","Mongla","Morrelganj","Rampal","Sharankhola"],
+"Chuadanga":["Alamdanga","Chuadanga Sadar","Damurhuda","Jibonnagar"],
+"Jashore":["Abhaynagar","Bagherpara","Chougachha","Jashore Sadar","Jhikargachha","Keshabpur","Manirampur","Sharsha"],
+"Jhenaidah":["Kaliganj","Kotchandpur","Maheshpur","Jhenaidah Sadar","Shailkupa"],
+"Khulna":["Batiaghata","Dacope","Dumuria","Dighalia","Fulbaria","Koyra","Khulna Sadar","Paikgachha","Rupsa","Terokhada"],
+"Kushtia":["Bheramara","Daulatpur","Khoksa","Kumarkhali","Kushtia Sadar","Mirpur"],
+"Magura":["Magura Sadar","Mohammadpur","Sreepur","Shalikha"],
+"Meherpur":["Gangni","Mujibnagar","Meherpur Sadar"],
+"Narail":["Kalia","Lohagara","Narail Sadar"],
+"Satkhira":["Ashashuni","Debhata","Kaliganj","Kolaroa","Satkhira Sadar","Shyamnagar","Tala"],
+
+"Barguna":["Amtali","Bamna","Barguna Sadar","Betagi","Patharghata","Taltali"],
+"Barishal":["Agailjhara","Babuganj","Bakerganj","Banaripara","Barishal Sadar","Gaurnadi","Hizla","Mehendiganj","Muladi","Uzirpur"],
+"Bhola":["Bhola Sadar","Borhanuddin","Char Fasson","Daulatkhan","Lalmohan","Manpura","Tazumuddin"],
+"Jhalokati":["Jhalokati Sadar","Kathalia","Nalchiti","Rajapur"],
+"Patuakhali":["Bauphal","Dashmina","Dumki","Galachipa","Kalapara","Mirzaganj","Patuakhali Sadar","Rangabali"],
+"Pirojpur":["Bhandaria","Indurkani","Kawkhali","Mathbaria","Nazirpur","Nesarabad","Pirojpur Sadar"],
+
+"Habiganj":["Ajmiriganj","Bahubal","Baniachong","Chunarughat","Habiganj Sadar","Lakhai","Madhabpur","Nabiganj"],
+"Maulvibazar":["Barlekha","Juri","Kamalganj","Kulaura","Maulvibazar Sadar","Rajnagar","Sreemangal"],
+"Sunamganj":["Bishwambarpur","Chhatak","Dakshin Sunamganj","Derai","Dharmapasha","Dowarabazar","Jamalganj","Madhyanagar","Sulla","Sunamganj Sadar","Tahirpur"],
+"Sylhet":["Balaganj","Beanibazar","Bishwanath","Companiganj","Fenchuganj","Golapganj","Gowainghat","Jaintiapur","Kanaighat","Sylhet Sadar","Zakiganj"],
+
+"Dinajpur":["Birampur","Birganj","Bochaganj","Chirirbandar","Dinajpur Sadar","Fulbari","Ghoraghat","Hakimpur","Kaharol","Khansama","Nababganj","Parbatipur"],
+"Gaibandha":["Fulchhari","Gaibandha Sadar","Gobindaganj","Palashbari","Sadullapur","Saghata","Sundarganj"],
+"Kurigram":["Bhurungamari","Char Rajibpur","Chilmari","Kurigram Sadar","Nageshwari","Phulbari","Rajarhat","Roumari","Ulipur"],
+"Lalmonirhat":["Aditmari","Hatibandha","Kaliganj","Lalmonirhat Sadar","Patgram"],
+"Nilphamari":["Dimla","Domar","Jaldhaka","Kishoreganj","Nilphamari Sadar","Saidpur"],
+"Panchagarh":["Atwari","Boda","Debiganj","Panchagarh Sadar","Tetulia"],
+"Rangpur":["Badarganj","Gangachara","Kaunia","Mithapukur","Pirganj","Rangpur Sadar","Taraganj"],
+"Thakurgaon":["Baliadangi","Haripur","Pirganj","Ranisankail","Thakurgaon Sadar"]
+};
+// জেলা populate
+const districtSelect=document.getElementById("district");
+districts.forEach(d=>{
+    const option=document.createElement("option");
+    option.value=d;
+    option.textContent=d;
+    districtSelect.appendChild(option);
+});
+
+// উপজেলা populate
+districtSelect.addEventListener("change",function(){
+    const upazilaSelect=document.getElementById("upazila");
+    upazilaSelect.innerHTML='<option value="">উপজেলা নির্বাচন করুন</option>';
+    if(this.value && upazilas[this.value]){
+        upazilas[this.value].forEach(u=>{
+            const opt=document.createElement("option");
+            opt.value=u;
+            opt.textContent=u;
+            upazilaSelect.appendChild(opt);
+        });
+    }
+});
+
+// IMAGE PREVIEW
+let uploadedImages=[];
+document.getElementById("images").addEventListener("change",function(){
+    const preview=document.getElementById("preview");
+    preview.innerHTML="";
+    uploadedImages=[];
+    Array.from(this.files).forEach(file=>{
+        const reader=new FileReader();
+        reader.onload=function(e){
+            uploadedImages.push(e.target.result);
+            const img=document.createElement("img");
+            img.src=e.target.result;
+            preview.appendChild(img);
+        }
+        reader.readAsDataURL(file);
+    });
+});
+
+function submitOrder(){
+    const name=document.getElementById("name").value.trim();
+    const phone=document.getElementById("phone").value.trim();
+    const address=document.getElementById("address").value.trim();
+    const district=document.getElementById("district").value;
+    const upazila=document.getElementById("upazila").value;
+    const product=document.getElementById("product").value.trim();
+    const color=document.getElementById("colorSelect").value;
+    const size=document.getElementById("sizeInput").value.trim();
+    const quantity=document.getElementById("quantity").value;
+    const note=document.getElementById("note").value.trim();
+
+    if(!/^01\d{9}$/.test(phone)){ alert("ফোন নম্বরটি সঠিক নয়"); return; }
+
+    let orderText=`নাম: ${name}
+ফোন: ${phone}
+ঠিকানা: ${address}
+জেলা: ${district}
+উপজেলা: ${upazila}
+প্রোডাক্ট: ${product}
+Color: ${color}
+Size: ${size}
+কোয়ান্টিটি: ${quantity}
+নোট: ${note}`;
+
+// IMAGE LINKS (OPTIONAL: IF NEEDED, SEND IMAGE URL OR BASE64)
+uploadedImages.forEach((imgSrc,i)=>{
+    orderText += `\nছবি ${i+1}: [uploaded]`;
+});
+
+// TRACKING LINK ADDED AT THE END OF MESSAGE
+const trackingLink="https://example.com/tracking?orderid=12345"; // replace with dynamic link if needed
+orderText += `\n\nওয়ার্ডার লিঙ্ক: ${trackingLink}`;
+
+document.getElementById("summary-text").textContent = orderText;
+document.getElementById("summary").style.display="block";
+document.getElementById("summary").scrollIntoView({behavior:"smooth"});
+
+const waNumber="01332118301";
+const waUrl=`https://wa.me/${01332118301}?text=${encodeURIComponent(orderText)}`;
+document.getElementById("waLink").href = waUrl;
+}
+</script>
+
+</body>
+</html>
